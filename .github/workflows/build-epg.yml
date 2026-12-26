@@ -1,0 +1,27 @@
+name: Build Custom EPG
+
+on:
+  schedule:
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  grab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run grab --- --channels=channels.xml --days=7 --output=guide.xml
+      - name: Commit guide.xml
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add guide.xml
+          git commit -m "Update EPG" || exit 0
+          git push
