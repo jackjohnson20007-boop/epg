@@ -17,11 +17,26 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - run: npm run grab --- --channels=channels.xml --days=7 --output=guide.xml
+      - run: npm run grab --- --channels=channels.xml --days=7 --output=uk_guide.xml
+      - name: Build final guide.xml
+        run: |
+          if [ -f "custom.xml" ]; then
+            python3 -c '
+          import xml.etree.ElementTree as ET
+          t1 = ET.parse("custom.xml")
+          t2 = ET.parse("uk_guide.xml")
+          r1 = t1.getroot()
+          for child in t2.getroot():
+              r1.append(child)
+          t1.write("guide.xml", encoding="utf-8", xml_declaration=True)
+          '
+          else
+            cp uk_guide.xml guide.xml
+          fi
       - name: Commit guide.xml
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.name "github-actions"
+          git config user.email "bot@github.com"
           git add guide.xml
           git commit -m "Update EPG" || exit 0
           git push
